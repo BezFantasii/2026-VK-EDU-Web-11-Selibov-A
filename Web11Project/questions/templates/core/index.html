@@ -1,0 +1,48 @@
+{%load static%}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+<link rel="stylesheet" href="{% static 'style.css' %}">
+<link rel="stylesheet" href="{%static 'bootstrap/css/bootstrap.min.css'%}">
+</head>
+<body>
+    <header class="header">
+        <div class="header__title"><h2>Ask Pupkin</h2></div>
+        <div class="header__search"><input placeholder="ask"></div>
+        <div class="header__btn"><button>Ask</button></div>
+        <div class="header__user">
+            <img class="user__image" src="" alt="no user icon">
+            <div class="user__account">
+                <div class="User__name">Mr Name</div>
+                <div class="user__login">
+                    <a href="">settings</a>
+                    <a href="">Log out</a>
+                </div>
+            </div>
+        </div>
+    </header>
+    <main>
+        {% block content%}
+        {% for task in questions %}
+        <div class="task__form lg-col-7 md col4 sm-col2">
+            <div class="task__icon"><img src="" alt="no image"></div>
+            <div class="task__info">
+                <div class="task__title">{{task.title}}</div>
+                <div class="task__content">{{ task.task }}</div>
+            </div>
+        </div>
+        {%endfor%}
+        {%endblock%}
+    </main>
+    <div class="paginator">
+        <button type="button" class="first btn btn-light btn-sm">first</button>
+        <button type="button" class="mid btn btn-sm">123</button>
+        <button type="button" class="last btn btn-sm">last</button>
+    </div>
+    <footer></footer>
+</body>
+</html>
