@@ -1,6 +1,6 @@
 :root{
 --main-text-color: red;
-    --main-border-color: blue;
+    --main-border-color: #000;
 }
 
 body{
@@ -36,4 +36,19 @@ header{
     display: flex;
     justify-content: center;
     row-gap: 20px;
+}
+
+/* Ask.html */
+.ask__form{
+    display: flex;
+    justify-content: center;
+    flex-direction: column;
+    padding: 10px;
+    border-radius: 25px;
+    border: 2px solid var(--main-border-color);
+}
+.ask__field{
+    display: flex;
+    justify-content: stretch;
+    flex-direction: column;
 }
