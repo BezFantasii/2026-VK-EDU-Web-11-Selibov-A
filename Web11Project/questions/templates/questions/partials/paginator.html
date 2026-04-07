@@ -1,0 +1,19 @@
+{%block question%}
+<nav class="paginator">
+    <ul class="pagination__list">
+        {% if page_obj.has_previous %}
+        <li class="pagination__item">
+            <a class="paginator__btn paginator__first" href="?page={{ page_obj.previous_page_number }}">previous</a>
+        </li>
+        {% endif %}
+        <li class="pagination__item">
+            <a class="paginator__btn" href="?page={{ page_obj.number }}">{{ page_obj.number }}</a>
+        </li>
+        {% if page_obj.has_next %}
+        <li class="pagination__item">
+            <a class="paginator__btn paginator__last" href="?page={{ page_obj.next_page_number }}">next</a>
+        </li>
+        {% endif %}
+    </ul>
+</nav>
+{%endblock%}

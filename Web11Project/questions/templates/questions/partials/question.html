@@ -1,9 +1,28 @@
 {%block question%}
-    <div class="task__form lg-col-7 md col4 sm-col2">
-        <div class="task__icon"><img src="" alt="no image"></div>
+    <div class="task__form lg-col-7 md-col-4 sm-col-2">
+        <div class="task__left">
+            <div class="task__icon">
+                <img src="" alt="no image">
+            </div>
+            <div class="task__likes">
+                <span class="likes__count">42</span>
+            </div>
+        </div>
+        
         <div class="task__info">
             <div class="task__title">{{task.title}}</div>
             <div class="task__content">{{ task.task }}</div>
+            
+            <div class="task__tags">
+                <span class="tags-label">Tags:</span>
+                <a href="#" class="task-tag">python</a>
+                <a href="#" class="task-tag">django</a>
+                <a href="#" class="task-tag">web</a>
+            </div>
+            
+            <div class="task__answers">
+                <a href="#" class="answers-link">Answers ({{ task.answers_count|default:"0" }})</a>
+            </div>
         </div>
     </div>
 {%endblock%}
