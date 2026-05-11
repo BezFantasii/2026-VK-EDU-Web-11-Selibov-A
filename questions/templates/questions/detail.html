@@ -1,0 +1,42 @@
+{% extends 'questions/layout/base.html' %}
+{% load static %}
+
+{% block title %}{{ question.title }} — Ask Pupkin{% endblock %}
+
+{% block content %}
+    <article class="task__form question-detail">
+        <h1>{{ question.title }}</h1>
+        <p>{{ question.text }}</p>
+        <div class="question-detail__meta">
+            <span>Автор: <strong>{{ question.author.username }}</strong></span>
+            <span class="likes__count">Рейтинг: {{ question.rating }}</span>
+        </div>
+        <div class="question-detail__tags">
+            Теги: 
+            {% for t in question.tags.all %}
+                <a href="{% url 'questions:tag' t.name %}" class="tag tag-{{ t.name|lower }} question-detail__tag">{{ t.name }}</a>
+            {% empty %}
+                <span class="sidebar-empty">нет тегов</span>
+            {% endfor %}
+        </div>
+    </article>
+
+    <h2 class="answers-title">Ответы</h2>
+
+    {% for a in answers %}
+        <div class="task__form answer-card">
+            <p>{{ a.text }}</p>
+            <div class="answer-card__meta">
+                <span>Автор: <strong>{{ a.author.username }}</strong></span>
+                <span class="likes__count">Рейтинг: {{ a.rating }}</span>
+                {% if a.is_correct %}
+                    <span class="answer-card__correct">✓ Правильный</span>
+                {% endif %}
+            </div>
+        </div>
+    {% empty %}
+        <p class="empty-state">Пока нет ни одного ответа к этому вопросу</p>
+    {% endfor %}
+
+    {% include 'questions/partials/paginator.html' %}
+{% endblock %}

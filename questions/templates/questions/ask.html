@@ -1,0 +1,25 @@
+{% extends 'questions/layout/base.html' %}
+{% load static %}
+
+{% block title %}Задать вопрос — Ask Pupkin{% endblock %}
+
+{% block content %}
+    <form class="ask__form" method="post" action="{% url 'questions:ask' %}">
+        {% csrf_token %}
+        <div class="ask__field mb-3">
+            <div class="ask__title"><label>Заголовок вопроса</label></div>
+            <div class="ask__input ask-form__input"><input name="title" placeholder="Введите заголовок" required></div>
+        </div>
+        <div class="ask__field text__field mb-3">
+            <div class="ask__title"><label>Описание</label></div>
+            <div class="ask__input ask-form__input"><textarea name="text" placeholder="Опишите ваш вопрос подробно" required></textarea></div>
+        </div>
+        <div class="ask__field mb-3">
+            <div class="ask__title"><label>Теги (через запятую)</label></div>
+            <div class="ask__input ask-form__input"><input name="tags" placeholder="python, django, sql"></div>
+        </div>
+        <div class="ask__button submit__button">
+            <button type="submit" class="btn btn-secondary">Задать вопрос</button>
+        </div>
+    </form>
+{% endblock %}

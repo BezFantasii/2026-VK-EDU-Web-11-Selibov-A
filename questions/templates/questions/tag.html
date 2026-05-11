@@ -1,0 +1,16 @@
+{% extends 'questions/layout/base.html' %}
+{% load static %}
+
+{% block title %}Тег: {{ tag_name }} — Ask Pupkin{% endblock %}
+
+{% block content %}
+    <h2 class="tag-header">Вопросы по тегу: <span class="tag-header__name">{{ tag_name }}</span></h2>
+
+    {% for q in questions %}
+        {% include 'questions/partials/question.html' %}
+    {% empty %}
+        <p class="empty-state">Пока нет вопросов с тегом "{{ tag_name }}"</p>
+    {% endfor %}
+
+    {% include 'questions/partials/paginator.html' %}
+{% endblock %}
