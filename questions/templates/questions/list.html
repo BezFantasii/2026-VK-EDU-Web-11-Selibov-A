@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head><title>{{ title }}</title></head>
+<body>
+    <h1>{{ title }}</h1>
+    <a href="{% url 'index' %}">Новые</a> | 
+    <a href="{% url 'hot' %}">Лучшие</a>
+    
+    {% for q in questions %}
+        <div>
+            <h2><a href="{% url 'question' q.id %}">{{ q.title }}</a></h2>
+            <p>{{ q.text|truncatewords:20 }}</p>
+            <p>Автор: {{ q.author.username }} | Рейтинг: {{ q.rating }}</p>
+            <p>Теги: {% for t in q.tags.all %}{{ t.name }} {% endfor %}</p>
+        </div>
+    {% empty %}
+        <p>Пока нет ни одного вопроса</p>
+    {% endfor %}
+    
+    {% if questions.has_previous %}
+        <a href="?page={{ questions.previous_page_number }}">Назад</a>
+    {% endif %}
+    Страница {{ questions.number }} из {{ questions.paginator.num_pages }}
+    {% if questions.has_next %}
+        <a href="?page={{ questions.next_page_number }}">Вперед</a>
+    {% endif %}
+</body>
+</html>

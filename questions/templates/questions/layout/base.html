@@ -1,0 +1,61 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ask Pupkin{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+</head>
+<body>
+    <header class="header">
+        <div class="header__title"><h2><a href="{% url 'questions:index' %}" class="question-card__title">Ask Pupkin</a></h2></div>
+        <div class="header__search"><input placeholder="ask"></div>
+        <div class="header__btn"><button class="btn btn-primary"><a href="{% url 'questions:ask' %}">Ask</a></button></div>
+        <div class="header__user">
+            <img class="user__image" src="" alt="no user icon">
+            <div class="user__account">
+                <div class="User__name">Mr Name</div>
+                <div class="user__login">
+                    <a href="">settings</a>
+                    <a href="">Log out</a>
+                </div>
+            </div>
+        </div> 
+    </header>  
+    
+    <div class="main-container">
+        <main class="main-content">
+            {% block content %}
+            {% endblock %}
+        </main>
+
+        <aside class="sidebar">
+            <div class="sidebar__section">
+                <div class="sidebar__title">Popular Tags</div>
+                <div class="tags-cloud">
+                    {% for tag in popular_tags %}
+                        <a href="{% url 'questions:tag' tag.name %}" class="tag tag-{{ tag.name|lower }}">{{ tag.name }}</a>
+                    {% empty %}
+                        <span class="sidebar-empty">Нет тегов</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="sidebar__section">
+                <div class="sidebar__title">Best Members</div>
+                <div class="members-list">
+                    {% for member in best_members %}
+                        <a href="" class="member-link">{{ member.username }}</a>
+                    {% empty %}
+                        <span class="sidebar-empty">Нет пользователей</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <footer></footer>
+</body>
+</html>
