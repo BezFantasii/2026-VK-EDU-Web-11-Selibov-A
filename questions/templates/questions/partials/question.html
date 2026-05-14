@@ -1,0 +1,16 @@
+<div class="task__form question-card">
+    <div class="question-card__content">
+        <h3><a href="{% url 'questions:question' q.id %}" class="question-card__title">{{ q.title }}</a></h3>
+        <p class="question-card__text">{{ q.text|truncatewords:25 }}</p>
+        <div class="question-card__meta">
+            <span class="question-card__meta-item">Автор: <strong>{{ q.author.username }}</strong></span>
+            <span class="likes__count question-card__meta-item">Рейтинг: {{ q.rating }}</span>
+            <span class="question-card__meta-item">{{ q.created_at|date:"d.m.Y H:i" }}</span>
+        </div>
+        <div class="question-card__tags">
+            {% for t in q.tags.all %}
+                <a href="{% url 'questions:tag' t.name %}" class="tag tag-{{ t.name|lower }} question-card__tag">{{ t.name }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>

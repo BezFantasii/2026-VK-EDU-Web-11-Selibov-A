@@ -1,0 +1,89 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Ask Pupkin{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'style.css' %}">
+    <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
+</head>
+<body>
+    <div style="display:none;">BASE.HTML LOADED</div>
+    <header class="header">
+        <div class="header__title">
+            <h2><a href="{% url 'questions:index' %}" class="question-card__title">Ask Pupkin</a></h2>
+        </div>
+        <div class="header__search">
+            <input placeholder="ask">
+        </div>
+        
+        {% if user.is_authenticated %}
+            <div class="header__btn">
+                <button class="btn btn-primary">
+                    <a href="{% url 'questions:ask' %}">Ask</a>
+                </button>
+            </div>
+            <div class="header__user">
+                {% if user.profile.avatar %}
+                    <img class="user__image" src="{{ user.profile.avatar.url }}" alt="avatar">
+                {% else %}
+                    <div class="user__image"></div>
+                {% endif %}
+                <div class="user__account">
+                    <div class="User__name">{{ user.username }}</div>
+                    <div class="user__login">
+                        <a href="{% url 'core:profile' %}">settings</a>
+                        <a href="{% url 'core:logout' %}?next={{ request.path }}">Log out</a>
+                    </div>
+                </div>
+            </div>
+        {% else %}
+            <div class="header__btn">
+                <button class="btn btn-primary btn-disabled" title="Войдите, чтобы задать вопрос">
+                    <a href="{% url 'core:login' %}?next={% url 'questions:ask' %}">Ask</a>
+                </button>
+            </div>
+            <div class="header__user">
+                <div class="user__login">
+                    <a href="{% url 'core:login' %}?next={{ request.path }}">Log in</a>
+                    <a href="{% url 'core:signup' %}">Sign up</a>
+                </div>
+            </div>
+        {% endif %}
+    </header>
+    
+    <div class="main-container">
+        <main class="main-content">
+            {% block content %}
+            {% endblock %}
+        </main>
+
+        <aside class="sidebar">
+            <div class="sidebar__section">
+                <div class="sidebar__title">Popular Tags</div>
+                <div class="tags-cloud">
+                    {% for tag in popular_tags %}
+                        <a href="{% url 'questions:tag' tag.name %}" class="tag tag-{{ tag.name|lower }}">{{ tag.name }}</a>
+                    {% empty %}
+                        <span class="sidebar-empty">Нет тегов</span>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="sidebar__section">
+                <div class="sidebar__title">Best Members</div>
+                <div class="members-list">
+                    {% for member in best_members %}
+                        <a href="" class="member-link">{{ member.username }}</a>
+                    {% empty %}
+                        <span class="sidebar-empty">Нет пользователей</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </aside>
+    </div>
+
+    <footer></footer>
+</body>
+</html>

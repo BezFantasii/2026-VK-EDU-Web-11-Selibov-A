@@ -1,0 +1,35 @@
+{% extends 'questions/layout/base.html' %}
+{% load static %}
+
+{% block title %}Задать вопрос — Ask Pupkin{% endblock %}
+
+{% block content %}
+    <form class="ask__form" method="post">
+        {% csrf_token %}
+        
+        <div class="ask__field">
+            <label>{{ form.title.label }}</label>
+            {{ form.title }}
+            {% if form.title.errors %}
+                <div class="error">{{ form.title.errors.0 }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="ask__field">
+            <label>{{ form.text.label }}</label>
+            {{ form.text }}
+            {% if form.text.errors %}
+                <div class="error">{{ form.text.errors.0 }}</div>
+            {% endif %}
+        </div>
+        
+        <div class="ask__field">
+            <label>{{ form.tags_input.label }}</label>
+            {{ form.tags_input }}
+        </div>
+        
+        <div class="ask__button">
+            <button type="submit" class="btn btn-secondary">Задать вопрос</button>
+        </div>
+    </form>
+{% endblock %}
