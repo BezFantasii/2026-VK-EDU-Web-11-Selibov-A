@@ -1,6 +1,8 @@
-from django.shortcuts import render, get_object_or_404
+from django.shortcuts import render, get_object_or_404, redirect
+from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from .models import Question, Tag, User
+from .forms import AskForm, AnswerForm
 
 
 def paginate(request, objects, per_page=5):
@@ -10,7 +12,6 @@ def paginate(request, objects, per_page=5):
 
 
 def get_sidebar_data():
-    """Данные для сайдбара"""
     return {
         'popular_tags': Tag.objects.all()[:10],
         'best_members': User.objects.all()[:5],
@@ -54,19 +55,45 @@ def tag_questions(request, tag_name):
 
 def question_detail(request, pk):
     question = get_object_or_404(
-        Question.objects.select_related('author').prefetch_related('tags', 'answers__author'),
+        Question.objects.select_related('author', 'author__profile')
+                        .prefetch_related('tags', 'answers__author', 'answers__author__profile'),
         pk=pk
     )
     answers = question.answers.all()
     page = paginate(request, answers, per_page=5)
+    
+    # Форма ответа
+    answer_form = None
+    if request.user.is_authenticated:
+        if request.method == 'POST':
+            answer_form = AnswerForm(request.POST, user=request.user, question=question)
+            if answer_form.is_valid():
+                answer = answer_form.save()
+                # Редирект на страницу с якорем к ответу
+                return redirect(f'/question/{pk}/?page={page.number}#answer-{answer.id}')
+        else:
+            answer_form = AnswerForm(user=request.user, question=question)
+    
     context = {
         'question': question,
         'answers': page,
         'page_obj': page,
+        'answer_form': answer_form,
     }
     context.update(get_sidebar_data())
     return render(request, 'questions/detail.html', context)
 
 
+@login_required
 def ask(request):
-    return render(request, 'questions/ask.html', get_sidebar_data())
+    if request.method == 'POST':
+        form = AskForm(request.POST, user=request.user)
+        if form.is_valid():
+            question = form.save()
+            return redirect('question', pk=question.pk)
+    else:
+        form = AskForm(user=request.user)
+    
+    context = {'form': form}
+    context.update(get_sidebar_data())
+    return render(request, 'questions/ask.html', context)

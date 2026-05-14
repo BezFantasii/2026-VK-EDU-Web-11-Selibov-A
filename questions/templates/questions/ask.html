@@ -4,21 +4,31 @@
 {% block title %}Задать вопрос — Ask Pupkin{% endblock %}
 
 {% block content %}
-    <form class="ask__form" method="post" action="{% url 'questions:ask' %}">
+    <form class="ask__form" method="post">
         {% csrf_token %}
-        <div class="ask__field mb-3">
-            <div class="ask__title"><label>Заголовок вопроса</label></div>
-            <div class="ask__input ask-form__input"><input name="title" placeholder="Введите заголовок" required></div>
+        
+        <div class="ask__field">
+            <label>{{ form.title.label }}</label>
+            {{ form.title }}
+            {% if form.title.errors %}
+                <div class="error">{{ form.title.errors.0 }}</div>
+            {% endif %}
         </div>
-        <div class="ask__field text__field mb-3">
-            <div class="ask__title"><label>Описание</label></div>
-            <div class="ask__input ask-form__input"><textarea name="text" placeholder="Опишите ваш вопрос подробно" required></textarea></div>
+        
+        <div class="ask__field">
+            <label>{{ form.text.label }}</label>
+            {{ form.text }}
+            {% if form.text.errors %}
+                <div class="error">{{ form.text.errors.0 }}</div>
+            {% endif %}
         </div>
-        <div class="ask__field mb-3">
-            <div class="ask__title"><label>Теги (через запятую)</label></div>
-            <div class="ask__input ask-form__input"><input name="tags" placeholder="python, django, sql"></div>
+        
+        <div class="ask__field">
+            <label>{{ form.tags_input.label }}</label>
+            {{ form.tags_input }}
         </div>
-        <div class="ask__button submit__button">
+        
+        <div class="ask__button">
             <button type="submit" class="btn btn-secondary">Задать вопрос</button>
         </div>
     </form>

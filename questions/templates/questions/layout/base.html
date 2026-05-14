@@ -10,21 +10,49 @@
     <link rel="stylesheet" href="{% static 'bootstrap/css/bootstrap.min.css' %}">
 </head>
 <body>
+    <div style="display:none;">BASE.HTML LOADED</div>
     <header class="header">
-        <div class="header__title"><h2><a href="{% url 'questions:index' %}" class="question-card__title">Ask Pupkin</a></h2></div>
-        <div class="header__search"><input placeholder="ask"></div>
-        <div class="header__btn"><button class="btn btn-primary"><a href="{% url 'questions:ask' %}">Ask</a></button></div>
-        <div class="header__user">
-            <img class="user__image" src="" alt="no user icon">
-            <div class="user__account">
-                <div class="User__name">Mr Name</div>
-                <div class="user__login">
-                    <a href="">settings</a>
-                    <a href="">Log out</a>
+        <div class="header__title">
+            <h2><a href="{% url 'questions:index' %}" class="question-card__title">Ask Pupkin</a></h2>
+        </div>
+        <div class="header__search">
+            <input placeholder="ask">
+        </div>
+        
+        {% if user.is_authenticated %}
+            <div class="header__btn">
+                <button class="btn btn-primary">
+                    <a href="{% url 'questions:ask' %}">Ask</a>
+                </button>
+            </div>
+            <div class="header__user">
+                {% if user.profile.avatar %}
+                    <img class="user__image" src="{{ user.profile.avatar.url }}" alt="avatar">
+                {% else %}
+                    <div class="user__image"></div>
+                {% endif %}
+                <div class="user__account">
+                    <div class="User__name">{{ user.username }}</div>
+                    <div class="user__login">
+                        <a href="{% url 'core:profile' %}">settings</a>
+                        <a href="{% url 'core:logout' %}?next={{ request.path }}">Log out</a>
+                    </div>
                 </div>
             </div>
-        </div> 
-    </header>  
+        {% else %}
+            <div class="header__btn">
+                <button class="btn btn-primary btn-disabled" title="Войдите, чтобы задать вопрос">
+                    <a href="{% url 'core:login' %}?next={% url 'questions:ask' %}">Ask</a>
+                </button>
+            </div>
+            <div class="header__user">
+                <div class="user__login">
+                    <a href="{% url 'core:login' %}?next={{ request.path }}">Log in</a>
+                    <a href="{% url 'core:signup' %}">Sign up</a>
+                </div>
+            </div>
+        {% endif %}
+    </header>
     
     <div class="main-container">
         <main class="main-content">

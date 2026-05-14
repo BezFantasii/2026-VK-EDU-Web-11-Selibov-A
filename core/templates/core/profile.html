@@ -1,0 +1,29 @@
+{% extends 'questions/layout/base.html' %}
+
+{% block title %}Профиль — Ask Pupkin{% endblock %}
+
+{% block content %}
+<div class="task__form" style="max-width: 500px; margin: var(--space-2xl) auto; flex-direction: column;">
+    <h2>Редактирование профиля</h2>
+    
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        
+        {% for field in form %}
+            <div class="ask__field">
+                <label>{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <div style="color: var(--color-primary); font-size: var(--font-sm);">
+                        {{ field.errors.0 }}
+                    </div>
+                {% endif %}
+            </div>
+        {% endfor %}
+        
+        <div class="ask__button">
+            <button type="submit" class="btn btn-primary">Сохранить</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

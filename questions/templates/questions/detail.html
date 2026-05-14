@@ -12,7 +12,6 @@
             <span class="likes__count">Рейтинг: {{ question.rating }}</span>
         </div>
         <div class="question-detail__tags">
-            Теги: 
             {% for t in question.tags.all %}
                 <a href="{% url 'questions:tag' t.name %}" class="tag tag-{{ t.name|lower }} question-detail__tag">{{ t.name }}</a>
             {% empty %}
@@ -22,9 +21,26 @@
     </article>
 
     <h2 class="answers-title">Ответы</h2>
-
+    {% if user.is_authenticated %}
+        <div class="task__form answer-form-section">
+            <h3>Ваш ответ</h3>
+            <form method="post">
+                {% csrf_token %}
+                <div class="ask__field">
+                    {{ answer_form.text }}
+                </div>
+                <div class="ask__button">
+                    <button type="submit" class="btn btn-primary">Ответить</button>
+                </div>
+            </form>
+        </div>
+    {% else %}
+        <div class="empty-state login-prompt">
+            <a href="{% url 'core:login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить ответ
+        </div>
+    {% endif %}
     {% for a in answers %}
-        <div class="task__form answer-card">
+        <div id="answer-{{ a.id }}" class="task__form answer-card">
             <p>{{ a.text }}</p>
             <div class="answer-card__meta">
                 <span>Автор: <strong>{{ a.author.username }}</strong></span>
@@ -39,4 +55,6 @@
     {% endfor %}
 
     {% include 'questions/partials/paginator.html' %}
+
+    
 {% endblock %}
