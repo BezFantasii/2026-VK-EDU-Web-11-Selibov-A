@@ -4,57 +4,203 @@
 {% block title %}{{ question.title }} — Ask Pupkin{% endblock %}
 
 {% block content %}
-    <article class="task__form question-detail">
-        <h1>{{ question.title }}</h1>
-        <p>{{ question.text }}</p>
-        <div class="question-detail__meta">
-            <span>Автор: <strong>{{ question.author.username }}</strong></span>
-            <span class="likes__count">Рейтинг: {{ question.rating }}</span>
-        </div>
-        <div class="question-detail__tags">
-            {% for t in question.tags.all %}
-                <a href="{% url 'questions:tag' t.name %}" class="tag tag-{{ t.name|lower }} question-detail__tag">{{ t.name }}</a>
-            {% empty %}
-                <span class="sidebar-empty">нет тегов</span>
-            {% endfor %}
-        </div>
-    </article>
-
-    <h2 class="answers-title">Ответы</h2>
-    {% if user.is_authenticated %}
-        <div class="task__form answer-form-section">
-            <h3>Ваш ответ</h3>
-            <form method="post">
-                {% csrf_token %}
-                <div class="ask__field">
-                    {{ answer_form.text }}
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2>{{ question.title }}</h2>
+                <div class="d-flex align-items-center">
+                    {% if question.author.profile.avatar %}
+                        <img src="{{ question.author.profile.avatar.url }}" alt="avatar" class="rounded-circle me-2" style="width: 40px; height: 40px; object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle me-2 bg-secondary" style="width: 40px; height: 40px;"></div>
+                    {% endif %}
+                    <span>{{ question.author.username }}</span>
                 </div>
-                <div class="ask__button">
-                    <button type="submit" class="btn btn-primary">Ответить</button>
+            </div>
+            <div class="card-body">
+                <p>{{ question.text|linebreaks }}</p>
+            </div>
+            <div class="card-footer d-flex justify-content-between">
+                <div>
+                    {% for t in question.tags.all %}
+                        <a href="{% url 'questions:tag' t.name %}" class="badge bg-secondary text-decoration-none">{{ t.name }}</a>
+                    {% empty %}
+                        <span class="text-muted">нет тегов</span>
+                    {% endfor %}
                 </div>
-            </form>
-        </div>
-    {% else %}
-        <div class="empty-state login-prompt">
-            <a href="{% url 'core:login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить ответ
-        </div>
-    {% endif %}
-    {% for a in answers %}
-        <div id="answer-{{ a.id }}" class="task__form answer-card">
-            <p>{{ a.text }}</p>
-            <div class="answer-card__meta">
-                <span>Автор: <strong>{{ a.author.username }}</strong></span>
-                <span class="likes__count">Рейтинг: {{ a.rating }}</span>
-                {% if a.is_correct %}
-                    <span class="answer-card__correct">✓ Правильный</span>
-                {% endif %}
+                <div>
+                    Рейтинг: <span id="q-rating-{{ question.id }}">{{ question.rating }}</span>
+                    {% if user.is_authenticated %}
+                        <button class="btn btn-sm btn-outline-primary ms-2 like-btn" 
+                                data-url="{% url 'questions:like_question' question.id %}"
+                                data-type="question"
+                                data-id="{{ question.id }}">
+                            ❤️ Лайк
+                        </button>
+                    {% endif %}
+                </div>
             </div>
         </div>
-    {% empty %}
-        <p class="empty-state">Пока нет ни одного ответа к этому вопросу</p>
-    {% endfor %}
 
-    {% include 'questions/partials/paginator.html' %}
+        {% if user.is_authenticated %}
+        <div class="card mb-4">
+            <div class="card-header">Ваш ответ</div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        {{ answer_form.text }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ответить</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <a href="{% url 'core:login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить ответ.
+        </div>
+        {% endif %}
 
+        <h3>Ответы</h3>
+        {% for a in answers %}
+        <div class="card mb-3 {% if a.is_correct %}border-success{% endif %}" id="answer-{{ a.id }}">
+            <div class="card-body">
+                <div class="d-flex justify-content-between mb-2">
+                    <div class="d-flex align-items-center">
+                        {% if a.author.profile.avatar %}
+                            <img src="{{ a.author.profile.avatar.url }}" alt="avatar" class="rounded-circle me-2" style="width: 30px; height: 30px; object-fit: cover;">
+                        {% else %}
+                            <div class="rounded-circle me-2 bg-secondary" style="width: 30px; height: 30px;"></div>
+                        {% endif %}
+                        <strong>{{ a.author.username }}</strong>
+                    </div>
+                    {% if a.is_correct %}
+                        <span class="badge bg-success">✓ Правильный ответ</span>
+                    {% endif %}
+                </div>
+                <p>{{ a.text|linebreaks }}</p>
+                
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        Рейтинг: <span id="a-rating-{{ a.id }}">{{ a.rating }}</span>
+                        {% if user.is_authenticated %}
+                            <button class="btn btn-sm btn-outline-secondary ms-2 like-btn" 
+                                    data-url="{% url 'questions:like_answer' a.id %}"
+                                    data-type="answer"
+                                    data-id="{{ a.id }}">
+                                ❤️
+                            </button>
+                        {% endif %}
+                    </div>
+                    
+                    {% if user.is_authenticated and user == question.author %}
+                        <button class="btn btn-sm btn-outline-success correct-btn"
+                                data-url="{% url 'questions:mark_correct' a.id %}"
+                                data-answer-id="{{ a.id }}">
+                            Отметить правильным
+                        </button>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+            <p class="text-muted">Пока нет ни одного ответа к этому вопросу</p>
+        {% endfor %}
+
+        {% include 'questions/partials/paginator.html' %}
+    </div>
     
+    <div class="col-md-4">
+        {% include 'questions/partials/sidebar.html' %}
+    </div>
+</div>
+
+<script>
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+const csrftoken = getCookie('csrftoken');
+
+document.querySelectorAll('.like-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const url = this.dataset.url;
+        const type = this.dataset.type;
+        const id = this.dataset.id;
+        const btnEl = this;
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams({'csrfmiddlewaretoken': csrftoken})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                if (type === 'question') {
+                    document.getElementById(`q-rating-${id}`).innerText = data.rating;
+                } else {
+                    document.getElementById(`a-rating-${id}`).innerText = data.rating;
+                }
+                btnEl.disabled = true;
+                btnEl.classList.add('active');
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Произошла ошибка при обработке запроса');
+        });
+    });
+});
+
+document.querySelectorAll('.correct-btn').forEach(btn => {
+    btn.addEventListener('click', function(e) {
+        e.preventDefault();
+        const url = this.dataset.url;
+        
+        if (!confirm('Отметить этот ответ как правильный?')) {
+            return;
+        }
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams({'csrfmiddlewaretoken': csrftoken})
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'ok') {
+                location.reload();
+            } else {
+                alert('Ошибка: ' + data.message);
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert('Произошла ошибка при обработке запроса');
+        });
+    });
+});
+</script>
 {% endblock %}

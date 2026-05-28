@@ -3,27 +3,39 @@
 {% block title %}Профиль — Ask Pupkin{% endblock %}
 
 {% block content %}
-<div class="task__form" style="max-width: 500px; margin: var(--space-2xl) auto; flex-direction: column;">
-    <h2>Редактирование профиля</h2>
-    
-    <form method="post" enctype="multipart/form-data">
-        {% csrf_token %}
-        
-        {% for field in form %}
-            <div class="ask__field">
-                <label>{{ field.label }}</label>
-                {{ field }}
-                {% if field.errors %}
-                    <div style="color: var(--color-primary); font-size: var(--font-sm);">
-                        {{ field.errors.0 }}
-                    </div>
-                {% endif %}
+<div class="row">
+    <div class="col-md-8">
+        <h2>Редактирование профиля</h2>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            
+            <div class="mb-3">
+                <label class="form-label">Текущая аватарка</label>
+                <div>
+                    {% if user.profile.avatar %}
+                        <img src="{{ user.profile.avatar.url }}" alt="avatar" class="img-thumbnail" style="max-width: 150px;">
+                    {% else %}
+                        <p class="text-muted">Аватарка не загружена</p>
+                    {% endif %}
+                </div>
             </div>
-        {% endfor %}
-        
-        <div class="ask__button">
+            
+            {% for field in form %}
+                <div class="mb-3">
+                    <label class="form-label">{{ field.label }}</label>
+                    {{ field }}
+                    {% if field.errors %}
+                        <div class="text-danger">
+                            {% for error in field.errors %}
+                                {{ error }}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+            {% endfor %}
+            
             <button type="submit" class="btn btn-primary">Сохранить</button>
-        </div>
-    </form>
+        </form>
+    </div>
 </div>
 {% endblock %}

@@ -15,42 +15,59 @@ class Command(BaseCommand):
         ratio = options['ratio']
         
         # Пользователи
+        usernames = []
         users = []
         for i in range(ratio):
+            username = fake.user_name() + str(i)
+            usernames.append(username)
             users.append(User(
-                username=fake.user_name() + str(i),
+                username=username,
                 email=fake.email(),
                 password='12345'
             ))
         User.objects.bulk_create(users, batch_size=1000)
-        users = list(User.objects.all())
+        # Вместо all() фильтруем только созданных пользователей
+        users = list(User.objects.filter(username__in=usernames))
         
         # Профили
         profiles = [Profile(user=u) for u in users]
         Profile.objects.bulk_create(profiles, batch_size=1000)
         
         # Теги
+        tag_names = []
         tags = []
         for i in range(ratio):
-            tags.append(Tag(name=fake.word() + str(i)))
+            name = fake.word() + str(i)
+            tag_names.append(name)
+            tags.append(Tag(name=name))
         Tag.objects.bulk_create(tags, batch_size=1000, ignore_conflicts=True)
-        tags = list(Tag.objects.all())
+        tags = list(Tag.objects.filter(name__in=tag_names))
         
-        # Вопросы
+        # Вопросы с рейтингом
         questions = []
         for i in range(ratio * 10):
             q = Question(
                 title=fake.sentence()[:255],
                 text=fake.text(),
-                author=random.choice(users)
+                author=random.choice(users),
+                rating=random.randint(0, 100)  # Добавляем случайный рейтинг
             )
             questions.append(q)
         Question.objects.bulk_create(questions, batch_size=1000)
-        questions = list(Question.objects.all())
+        # Загружаем вопросы с оптимизацией
+        questions = list(Question.objects.select_related('author').all()[:ratio * 10])
         
-        # Теги к вопросам
+        # Теги к вопросам (оптимизированно)
+        # Создаем список связей через промежуточную таблицу
+        question_tags = []
         for q in questions:
-            q.tags.set(random.sample(tags, min(3, len(tags))))
+            selected_tags = random.sample(tags, min(3, len(tags)))
+            for tag in selected_tags:
+                question_tags.append(q.tags.through(question=q, tag=tag))
+        
+        # Bulk создаем все связи сразу
+        if question_tags:
+            Question.tags.through.objects.bulk_create(question_tags, batch_size=5000, ignore_conflicts=True)
         
         # Ответы
         answers = []
@@ -61,7 +78,7 @@ class Command(BaseCommand):
                 text=fake.text()
             ))
         Answer.objects.bulk_create(answers, batch_size=5000)
-        answers = list(Answer.objects.all())
+        answers = list(Answer.objects.select_related('author', 'question').all()[:ratio * 100])
         
         # Лайки вопросов
         likes = []
