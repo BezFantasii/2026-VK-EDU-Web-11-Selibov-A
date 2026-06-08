@@ -111,3 +111,6 @@ celerybeat-schedule.*
 
 # mypy
 .mypy_cache/
+
+/node_modules
+/staticfiles

@@ -14,4 +14,5 @@ urlpatterns = [
     path('api/question/<int:pk>/like/', views.like_question_ajax, name='like_question'),
     path('api/answer/<int:pk>/like/', views.like_answer_ajax, name='like_answer'),
     path('api/answer/<int:pk>/correct/', views.mark_correct_ajax, name='mark_correct'),
+    path('api/search/', views.search_ajax, name='search'),
 ]

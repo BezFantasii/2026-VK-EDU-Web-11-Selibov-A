@@ -127,9 +127,68 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 LOGIN_URL = '/login/'
 LOGIN_REDIRECT_URL = '/'
-STATIC_URL = 'static/'
-# STATIC_ROOT = os.path.join(BASE_DIR, 'static')
-STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_URL = '/static/'
+STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+
+# Для разработки: разрешаем загрузку статики через Django
+if DEBUG:
+    STATICFILES_STORAGE = 'django.contrib.staticfiles.storage.StaticFilesStorage'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 MEDIA_URL = '/media/'
+
+# === REDIS CONFIG ===
+import os
+REDIS_HOST = os.getenv('REDIS_HOST', 'localhost')
+REDIS_PORT = os.getenv('REDIS_PORT', '6379')
+REDIS_CACHE_DB = os.getenv('REDIS_CACHE_DB', '0')
+REDIS_BROKER_DB = os.getenv('REDIS_BROKER_DB', '1')
+REDIS_BEAT_DB = os.getenv('REDIS_BEAT_DB', '2')
+
+# === CACHE ===
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_CACHE_DB}",
+        "OPTIONS": {"CLIENT_CLASS": "django_redis.client.DefaultClient"},
+        "TIMEOUT": 600,  # 10 минут
+    }
+}
+
+# === CELERY ===
+CELERY_BROKER_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BROKER_DB}"
+CELERY_RESULT_BACKEND = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BROKER_DB}"
+CELERY_ACCEPT_CONTENT = ['json']
+CELERY_TASK_SERIALIZER = 'json'
+CELERY_TIMEZONE = 'Europe/Moscow'
+
+# === REDBEAT ===
+CELERY_BEAT_SCHEDULER = "redbeat.RedBeatScheduler"
+CELERY_REDBEAT_REDIS_URL = f"redis://{REDIS_HOST}:{REDIS_PORT}/{REDIS_BEAT_DB}"
+
+# === PERIODIC TASKS ===
+from celery.schedules import crontab
+CELERY_BEAT_SCHEDULE = {
+    'update-popular-tags': {
+        'task': 'questions.tasks.update_popular_tags',
+        'schedule': 600,  # каждые 10 минут
+    },
+    'update-best-members': {
+        'task': 'questions.tasks.update_best_members',
+        'schedule': 300,  # каждые 5 минут
+    },
+}
+
+# === CENTRIFUGO ===
+CENTRIFUGO_HOST = os.getenv('CENTRIFUGO_HOST', 'localhost')
+CENTRIFUGO_PORT = os.getenv('CENTRIFUGO_PORT', '8000')
+CENTRIFUGO_API_KEY = os.getenv('CENTRIFUGO_API_KEY', 'your-secret-key')
+CENTRIFUGO_URL = f"http://{CENTRIFUGO_HOST}:{CENTRIFUGO_PORT}"
+
+# === EMAIL ===
+EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+EMAIL_HOST = os.getenv('EMAIL_HOST', 'localhost')
+EMAIL_PORT = int(os.getenv('EMAIL_PORT', '1025'))
+EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'False') == 'True'
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'noreply@askpupkin.local')

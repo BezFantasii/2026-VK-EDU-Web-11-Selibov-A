@@ -1,7 +1,8 @@
 from django.db import models
 from django.contrib.auth.models import User
 from django.urls import reverse
-
+from django.contrib.postgres.search import SearchVector, SearchQuery, SearchRank
+from django.contrib.postgres.indexes import GinIndex
 
 class Profile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
@@ -65,6 +66,9 @@ class Question(models.Model):
     objects = QuestionManager()
 
     class Meta:
+        indexes = [
+            GinIndex(fields=['title', 'text'], name='question_search_gin'),
+        ]
         verbose_name = 'Вопрос'
         verbose_name_plural = 'Вопросы'
 

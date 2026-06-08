@@ -1,0 +1,104 @@
+version: '3.8'
+
+services:
+  # === ТВОЁ DJANGO-ПРИЛОЖЕНИЕ ===
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+      - media_volume:/app/media
+    ports:
+      - "8000:8000"
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_CACHE_DB=0
+      - REDIS_BROKER_DB=1
+      - REDIS_BEAT_DB=2
+      - CENTRIFUGO_HOST=centrifugo
+      - CENTRIFUGO_PORT=8000
+      - CENTRIFUGO_API_KEY=your-secret-key
+      - EMAIL_HOST=maildev
+      - EMAIL_PORT=1025
+      - DEFAULT_FROM_EMAIL=noreply@askpupkin.local
+    depends_on:
+      - redis
+      - db
+    restart: unless-stopped
+
+  # === CELERY WORKER (фоновые задачи) ===
+  celery:
+    build: .
+    command: celery -A Web11Project worker -l info
+    volumes:
+      - .:/app
+      - media_volume:/app/media
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_BROKER_DB=1
+    depends_on:
+      - redis
+      - db
+    restart: unless-stopped
+
+  # === CELERY BEAT (периодические задачи) ===
+  celery-beat:
+    build: .
+    command: celery -A Web11Project beat -l info --scheduler redbeat.RedBeatScheduler
+    volumes:
+      - .:/app
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_BEAT_DB=2
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  # === REDIS (кэш + брокер сообщений) ===
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes
+    restart: unless-stopped
+
+  # === POSTGRESQL (база данных) ===
+  db:
+    image: postgres:15-alpine
+    environment:
+      - POSTGRES_DB=askpupkin
+      - POSTGRES_USER=askpupkin
+      - POSTGRES_PASSWORD=askpupkin_password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  # === CENTRIFUGO (WebSocket сервер) ===
+  centrifugo:
+    image: centrifugo/centrifugo:latest
+    ports:
+      - "8001:8000"
+    volumes:
+      - ./centrifugo/config.json:/centrifugo/config.json
+    command: centrifugo -c config.json
+    restart: unless-stopped
+
+  # === MAILDEV (тестовый SMTP для email) ===
+  maildev:
+    image: maildev/maildev:latest
+    ports:
+      - "1080:1080"  # Web UI
+      - "1025:1025"  # SMTP
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  media_volume:

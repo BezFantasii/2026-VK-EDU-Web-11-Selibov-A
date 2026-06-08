@@ -5,7 +5,7 @@
 
 {% block content %}
 <div class="row">
-    <div class="col-md-8">
+    <div class="col-md-12">
         <div class="card mb-4">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <h2>{{ question.title }}</h2>
@@ -111,12 +111,52 @@
         {% include 'questions/partials/paginator.html' %}
     </div>
     
-    <div class="col-md-4">
-        {% include 'questions/partials/sidebar.html' %}
-    </div>
-</div>
 
+</div>
+<!-- Добавь перед закрывающим </body> -->
+<script src="https://cdn.jsdelivr.net/npm/centrifuge@4"></script>
 <script>
+// Получение токена (в development можно захардкодить)
+const centrifugoToken = "{{ CENTRIFUGO_TOKEN|default:'dev-token' }}";
+const centrifugoUrl = "{{ CENTRIFUGO_URL|default:'http://localhost:8001' }}";
+
+const centrifuge = new Centrifuge(`${centrifugoUrl}/connection/websocket`, {
+    token: centrifugoToken
+});
+
+centrifuge.subscribe(`question_{{ question.id }}`, function(ctx) {
+    const data = ctx.data;
+    if (data.type === 'new_answer') {
+        const answer = data.answer;
+        const currentPage = parseInt(new URLSearchParams(window.location.search).get('page') || '1');
+        
+        if (currentPage === 1) {
+            // Вставляем ответ в начало списка
+            const answersList = document.querySelector('.answers-list');
+            const newAnswerHtml = `
+                <div class="card mb-3" id="answer-${answer.id}">
+                    <div class="card-body">
+                        <strong>${answer.author}</strong>
+                        <p>${answer.text}</p>
+                        <div>Рейтинг: <span id="a-rating-${answer.id}">${answer.rating}</span></div>
+                    </div>
+                </div>
+            `;
+            answersList.insertAdjacentHTML('afterbegin', newAnswerHtml);
+        } else {
+            // Показываем алерт
+            alert('Появился новый ответ на этот вопрос!');
+        }
+    }
+});
+
+centrifuge.connect();
+
+// Отключаемся при уходе со страницы
+window.addEventListener('beforeunload', () => {
+    centrifuge.disconnect();
+});
+
 function getCookie(name) {
     let cookieValue = null;
     if (document.cookie && document.cookie !== '') {

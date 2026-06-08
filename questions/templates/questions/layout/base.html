@@ -85,5 +85,47 @@
     </div>
 
     <footer></footer>
+    <script>
+    function debounce(func, wait) {
+        let timeout;
+        return function(...args) {
+            clearTimeout(timeout);
+            timeout = setTimeout(() => func.apply(this, args), wait);
+        };
+    }
+
+    const searchInput = document.querySelector('#search-input');
+    const searchResults = document.querySelector('#search-results');
+
+    const handleSearch = debounce(function(e) {
+        const query = e.target.value.trim();
+        if (query.length < 2) {
+            searchResults.innerHTML = '';
+            searchResults.style.display = 'none';
+            return;
+        }
+        
+        fetch(`/api/search/?q=${encodeURIComponent(query)}`)
+            .then(r => r.json())
+            .then(data => {
+                if (data.results.length === 0) {
+                    searchResults.innerHTML = '<div class="dropdown-item">Ничего не найдено</div>';
+                } else {
+                    searchResults.innerHTML = data.results.map(r => 
+                        `<a href="${r.url}" class="dropdown-item">${r.title}</a>`
+                    ).join('');
+                }
+                searchResults.style.display = 'block';
+            });
+    }, 300);
+
+    searchInput?.addEventListener('input', handleSearch);
+    document.addEventListener('click', (e) => {
+        if (!e.target.closest('.search-container')) {
+            searchResults.style.display = 'none';
+        }
+    });
+    </script>
 </body>
+
 </html>
