@@ -66,9 +66,9 @@ class Question(models.Model):
     objects = QuestionManager()
 
     class Meta:
-        indexes = [
-            GinIndex(fields=['title', 'text'], name='question_search_gin'),
-        ]
+        # indexes = [
+        #     GinIndex(fields=['title', 'text'], name='question_search_gin'),
+        # ]
         verbose_name = 'Вопрос'
         verbose_name_plural = 'Вопросы'
 
@@ -76,7 +76,7 @@ class Question(models.Model):
         return self.title
 
     def get_absolute_url(self):
-        return reverse('question', kwargs={'pk': self.pk})
+        return reverse('questions:question', kwargs={'pk': self.pk})
 
 
 class Answer(models.Model):

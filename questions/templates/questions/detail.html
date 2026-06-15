@@ -111,12 +111,8 @@
         {% include 'questions/partials/paginator.html' %}
     </div>
     
-
-</div>
-<!-- Добавь перед закрывающим </body> -->
-<script src="https://cdn.jsdelivr.net/npm/centrifuge@4"></script>
+<script src="https://cdn.jsdelivr.net/npm/centrifuge@3.2.3"></script>
 <script>
-// Получение токена (в development можно захардкодить)
 const centrifugoToken = "{{ CENTRIFUGO_TOKEN|default:'dev-token' }}";
 const centrifugoUrl = "{{ CENTRIFUGO_URL|default:'http://localhost:8001' }}";
 
@@ -131,7 +127,6 @@ centrifuge.subscribe(`question_{{ question.id }}`, function(ctx) {
         const currentPage = parseInt(new URLSearchParams(window.location.search).get('page') || '1');
         
         if (currentPage === 1) {
-            // Вставляем ответ в начало списка
             const answersList = document.querySelector('.answers-list');
             const newAnswerHtml = `
                 <div class="card mb-3" id="answer-${answer.id}">
@@ -243,4 +238,6 @@ document.querySelectorAll('.correct-btn').forEach(btn => {
     });
 });
 </script>
+</div>
+
 {% endblock %}
