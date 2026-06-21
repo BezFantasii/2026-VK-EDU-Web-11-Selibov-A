@@ -13,6 +13,8 @@ from .models import Tag, Question, Answer, User
 logger = logging.getLogger(__name__)
 
 
+
+
 @shared_task(name='questions.tasks.update_popular_tags_task')
 def update_popular_tags_task():
     """Пересчитывает топ-10 популярных тегов за 3 месяца"""
