@@ -1,0 +1,480 @@
+{% extends 'questions/layout/base.html' %}
+{% load static %}
+
+{% block title %}{{ question.title }} — Ask Pupkin{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-12">
+        <!-- === Карточка вопроса === -->
+        <div class="card mb-4">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h2>{{ question.title }}</h2>
+                <div class="d-flex align-items-center">
+                    {% if question.author.profile.avatar %}
+                        <img src="{{ question.author.profile.avatar.url }}" 
+                             alt="avatar" 
+                             class="rounded-circle me-2" 
+                             style="width: 40px; height: 40px; object-fit: cover;">
+                    {% else %}
+                        <div class="rounded-circle me-2 bg-secondary" 
+                             style="width: 40px; height: 40px;"></div>
+                    {% endif %}
+                    <span>{{ question.author.username }}</span>
+                </div>
+            </div>
+            <div class="card-body">
+                <p>{{ question.text|linebreaks }}</p>
+            </div>
+            <div class="card-footer d-flex justify-content-between align-items-center flex-wrap gap-2">
+                <div class="d-flex align-items-center flex-wrap gap-2">
+                    {% for t in question.tags.all %}
+                        <a href="{% url 'questions:tag' t.name %}" 
+                        class="badge bg-secondary text-decoration-none">{{ t.name }}</a>
+                    {% empty %}
+                        <span class="text-muted">нет тегов</span>
+                    {% endfor %}
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span>Рейтинг: <strong id="q-rating-{{ question.id }}">{{ question.rating }}</strong></span>
+                    {% if user.is_authenticated %}
+                        <button class="btn btn-sm like-btn {% if user_likes.question %}active btn-primary{% else %}btn-outline-primary{% endif %}" 
+                                data-url="{% url 'questions:like_question' question.id %}"
+                                data-type="question"
+                                data-id="{{ question.id }}">
+                            {% if user_likes.question %}❤️ Лайкнуто{% else %}❤️ Лайк{% endif %}
+                        </button>
+                        <a href="{% url 'questions:ask' %}" class="btn btn-sm btn-primary">
+                            ✏️ Задать вопрос
+                        </a>
+                    {% else %}
+                        <a href="{% url 'core:login' %}?next={% url 'questions:ask' %}" class="btn btn-sm btn-outline-primary">
+                            ✏️ Задать вопрос
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- === Форма ответа === -->
+        {% if user.is_authenticated %}
+        <div class="card mb-4">
+            <div class="card-header">Ваш ответ</div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        {{ answer_form.text }}
+                    </div>
+                    <button type="submit" class="btn btn-primary">Ответить</button>
+                </form>
+            </div>
+        </div>
+        {% else %}
+        <div class="alert alert-info">
+            <a href="{% url 'core:login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить ответ.
+        </div>
+        {% endif %}
+
+        <!-- === Список ответов === -->
+        <h3>Ответы</h3>
+        <div class="answers-list">
+            {% for a in answers %}
+            <div class="card mb-3 {% if a.is_correct %}border-success{% endif %}" id="answer-{{ a.id }}">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <div class="d-flex align-items-center">
+                            {% if a.author.profile.avatar %}
+                                <img src="{{ a.author.profile.avatar.url }}" 
+                                     alt="avatar" 
+                                     class="rounded-circle me-2" 
+                                     style="width: 30px; height: 30px; object-fit: cover;">
+                            {% else %}
+                                <div class="rounded-circle me-2 bg-secondary" 
+                                     style="width: 30px; height: 30px;"></div>
+                            {% endif %}
+                            <strong>{{ a.author.username }}</strong>
+                        </div>
+                        {% if a.is_correct %}
+                            <span class="badge bg-success">✓ Правильный ответ</span>
+                        {% endif %}
+                    </div>
+                    <p>{{ a.text|linebreaks }}</p>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            Рейтинг: <span id="a-rating-{{ a.id }}">{{ a.rating }}</span>
+                            {% if user.is_authenticated %}
+                                <button class="btn btn-sm ms-2 like-btn {% if a.id in user_likes.answers %}active btn-primary{% else %}btn-outline-secondary{% endif %}" 
+                                        data-url="{% url 'questions:like_answer' a.id %}"
+                                        data-type="answer"
+                                        data-id="{{ a.id }}">
+                                    {% if a.id in user_likes.answers %}❤️ Лайкнуто{% else %}❤️{% endif %}
+                                </button>
+                            {% endif %}
+                        </div>
+                        
+                        {% if user.is_authenticated and user == question.author %}
+                            {% if not a.is_correct %}
+                            <button class="btn btn-sm btn-outline-success correct-btn"
+                                    data-url="{% url 'questions:mark_correct' a.id %}"
+                                    data-answer-id="{{ a.id }}">
+                                Отметить правильным
+                            </button>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% empty %}
+                <p class="text-muted">Пока нет ни одного ответа к этому вопросу</p>
+            {% endfor %}
+        </div>
+
+        {% include 'questions/partials/paginator.html' %}
+    </div>
+
+<!-- ===================================================================== -->
+<!-- ВСТРОЕННАЯ БИБЛИОТЕКА CENTRIFUGE (минимальный клиент v5) -->
+<!-- ===================================================================== -->
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    
+    // === CSRF Cookie helper ===
+    function getCookie(name) {
+        let val = null;
+        if (document.cookie) {
+            document.cookie.split(';').forEach(c => {
+                c = c.trim();
+                if (c.startsWith(name + '=')) {
+                    val = decodeURIComponent(c.slice(name.length + 1));
+                }
+            });
+        }
+        return val;
+    }
+    const csrftoken = getCookie('csrftoken');
+    
+    // === Toast уведомления ===
+    function showNotification(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = `alert alert-${type} position-fixed top-0 end-0 m-3 shadow`;
+        toast.style.zIndex = '9999';
+        toast.style.animation = 'fadeIn 0.3s';
+        toast.style.minWidth = '250px';
+        toast.setAttribute('role', 'alert');
+        toast.innerHTML = `
+            <div class="d-flex align-items-center">
+                <div class="flex-grow-1">${message}</div>
+                <button type="button" class="btn-close ms-2" onclick="this.parentElement.parentElement.remove()"></button>
+            </div>
+        `;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+    
+    // === ЛАЙКИ ===
+    document.querySelectorAll('.like-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            const el = this;
+            const isLiked = el.classList.contains('active');
+            const action = isLiked ? 'убрать лайк' : 'поставить лайк';
+            const type = el.dataset.type;
+            const id = el.dataset.id;
+            
+            console.log(`🔄 Попытка ${action} для ${type} #${id}`);
+            
+            if (!csrftoken) {
+                showNotification('Необходимо авторизоваться для лайка', 'warning');
+                window.location.href = `/login/?next=${window.location.pathname}`;
+                return;
+            }
+            
+            el.disabled = true;
+            el.style.opacity = '0.6';
+            
+            fetch(el.dataset.url, {
+                method: 'POST',
+                headers: { 
+                    'X-CSRFToken': csrftoken, 
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            })
+            .then(r => {
+                if (r.status === 401 || r.status === 403) {
+                    showNotification('Сессия истекла. Войдите снова.', 'warning');
+                    setTimeout(() => {
+                        window.location.href = `/login/?next=${window.location.pathname}`;
+                    }, 1500);
+                    throw new Error('Unauthorized');
+                }
+                if (r.status === 404) throw new Error('Объект не найден');
+                if (r.status === 405) throw new Error('Неверный метод запроса');
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
+            .then(d => {
+                console.log('✅ Ответ сервера:', d);
+                
+                if (d.status === 'ok') {
+                    // === Обновляем рейтинг ===
+                    const ratingId = `${type === 'question' ? 'q' : 'a'}-rating-${id}`;
+                    const ratingEl = document.getElementById(ratingId);
+                    
+                    if (ratingEl) {
+                        console.log(`📊 Рейтинг: ${ratingEl.innerText} → ${d.rating}`);
+                        ratingEl.innerText = d.rating;
+                        
+                        // === Безопасная анимация ===
+                        try {
+                            ratingEl.style.transition = 'all 0.3s';
+                            ratingEl.style.color = isLiked ? '#dc3545' : '#28a745';
+                            ratingEl.style.transform = 'scale(1.2)';
+                            ratingEl.style.fontWeight = 'bold';
+                            
+                            setTimeout(() => {
+                                if (ratingEl && ratingEl.style) {
+                                    ratingEl.style.color = '';
+                                    ratingEl.style.transform = '';
+                                    ratingEl.style.fontWeight = '';
+                                }
+                            }, 500);
+                        } catch (err) {
+                            console.warn('Не удалось применить анимацию:', err);
+                        }
+                    }
+                    
+                    // === Переключаем состояние кнопки ===
+                    if (isLiked) {
+                        el.innerHTML = type === 'question' ? '❤️ Лайк' : '❤️';
+                        el.classList.remove('active', 'btn-primary');
+                        el.classList.add(type === 'question' ? 'btn-outline-primary' : 'btn-outline-secondary');
+                        showNotification(`Лайк убран (${type === 'question' ? 'вопрос' : 'ответ'})`, 'warning');
+                    } else {
+                        el.innerHTML = '❤️ Лайкнуто';
+                        el.classList.remove('btn-outline-primary', 'btn-outline-secondary');
+                        el.classList.add('active', 'btn-primary');
+                        showNotification(`Лайк поставлен! (${type === 'question' ? 'вопрос' : 'ответ'})`, 'success');
+                    }
+                } else {
+                    showNotification(`Ошибка: ${d.message || 'неизвестная ошибка'}`, 'danger');
+                }
+            })
+            .catch(err => {
+                console.error('❌ Ошибка запроса:', err);
+                if (err.message !== 'Unauthorized') {
+                    showNotification(`Ошибка сети: ${err.message}`, 'danger');
+                }
+            })
+            .finally(() => {
+                el.disabled = false;
+                el.style.opacity = '';
+            });
+        });
+    });
+    
+    // === ПРАВИЛЬНЫЙ ОТВЕТ ===
+    document.querySelectorAll('.correct-btn').forEach(btn => {
+        btn.addEventListener('click', function(e) {
+            e.preventDefault();
+            
+            if (!csrftoken) {
+                showNotification('Необходимо авторизоваться', 'warning');
+                window.location.href = `/login/?next=${window.location.pathname}`;
+                return;
+            }
+            
+            if (!confirm('Отметить этот ответ как правильный?')) return;
+            
+            btn.disabled = true;
+            btn.style.opacity = '0.6';
+            
+            fetch(btn.dataset.url, {
+                method: 'POST',
+                headers: { 
+                    'X-CSRFToken': csrftoken, 
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                credentials: 'same-origin'
+            })
+            .then(r => {
+                if (r.status === 403) {
+                    showNotification('Только автор вопроса может выбрать правильный ответ', 'danger');
+                    throw new Error('Forbidden');
+                }
+                if (r.status === 404) {
+                    showNotification('Ответ не найден', 'danger');
+                    throw new Error('Not found');
+                }
+                if (!r.ok) throw new Error(`HTTP ${r.status}`);
+                return r.json();
+            })
+            .then(d => {
+                if (d.status === 'ok') {
+                    showNotification('Ответ отмечен как правильный!', 'success');
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    showNotification(`Ошибка: ${d.message || 'неизвестная ошибка'}`, 'danger');
+                }
+            })
+            .catch(err => {
+                console.error('❌ Ошибка:', err);
+                if (err.message !== 'Forbidden' && err.message !== 'Not found') {
+                    showNotification(`Ошибка сети: ${err.message}`, 'danger');
+                }
+            })
+            .finally(() => {
+                btn.disabled = false;
+                btn.style.opacity = '';
+            });
+        });
+    });
+    
+    // === CENTRIFUGO ===
+    let centrifugoUrl = "{{ CENTRIFUGO_URL|default:'ws://localhost:8001' }}";
+    if (!centrifugoUrl.endsWith('/connection/websocket')) {
+        centrifugoUrl += '/connection/websocket';
+    }
+    
+    const centrifugoToken = "{{ CENTRIFUGO_TOKEN|default:'' }}";
+    const questionId = "{{ question.id }}";
+    const channel = `question_${questionId}`;
+    
+    if (typeof Centrifuge === 'undefined') {
+        console.error('❌ Centrifuge не загружен');
+    } else if (!centrifugoToken) {
+        console.log('⚠️ Нет токена Centrifugo (пользователь не авторизован)');
+    } else {
+        console.log('✅ Centrifuge загружен, подключаемся к:', centrifugoUrl);
+        
+        const centrifuge = new Centrifuge(centrifugoUrl, {
+            getToken: () => ({ value: centrifugoToken })
+        });
+        
+        centrifuge.on('connected', () => console.log('✅ Connected to Centrifugo'));
+        centrifuge.on('disconnected', (ctx) => console.log('⚠️ Disconnected:', ctx.reason));
+        centrifuge.on('error', (ctx) => console.error('❌ Centrifuge error:', ctx));
+        
+        const sub = centrifuge.newSub(channel);
+        
+        sub.on('publish', (ctx) => {
+            console.log('📩 Получено сообщение:', ctx.data);
+            if (ctx.data && ctx.data.type === 'new_answer') {
+                handleNewAnswer(ctx.data.answer);
+            }
+        });
+        
+        sub.on('subscribed', () => {
+            console.log(`✅ Subscribed to ${channel}`);
+            showNotification('🔔 Уведомления о новых ответах включены', 'info');
+        });
+        
+        centrifuge.addSub(sub);
+        centrifuge.connect();
+        
+        window.addEventListener('beforeunload', () => centrifuge.disconnect());
+    }
+    
+    // === Новый ответ из Centrifugo ===
+    function handleNewAnswer(answer) {
+        const page = parseInt(new URLSearchParams(window.location.search).get('page') || '1');
+        if (page !== 1) {
+            if (confirm(`🔔 Появился новый ответ от ${answer.author}!\nПерейти на первую страницу?`)) {
+                window.location.href = window.location.pathname;
+            }
+            return;
+        }
+        
+        const list = document.querySelector('.answers-list');
+        if (!list) {
+            console.warn('Answers list not found');
+            return;
+        }
+        
+        const avatarHtml = answer.author_avatar 
+            ? `<img src="${answer.author_avatar}" alt="avatar" class="rounded-circle me-2" style="width:30px;height:30px;object-fit:cover">`
+            : `<div class="rounded-circle me-2 bg-secondary" style="width:30px;height:30px"></div>`;
+        
+        const html = `
+            <div class="card mb-3 border-primary" id="answer-${answer.id}" style="animation: fadeIn 0.5s">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <div class="d-flex align-items-center">
+                            ${avatarHtml}
+                            <strong>${answer.author || 'Anonymous'}</strong>
+                            <span class="badge bg-info ms-2">Новый</span>
+                        </div>
+                    </div>
+                    <p>${(answer.text || '').replace(/\n/g, '<br>')}</p>
+                    <div class="small text-muted">
+                        Рейтинг: <span id="a-rating-${answer.id}">${answer.rating || 0}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        list.insertAdjacentHTML('afterbegin', html);
+        showNotification(`🔔 Новый ответ от ${answer.author}!`, 'success');
+    }
+});
+</script>
+
+<!-- ===================================================================== -->
+<!-- СТИЛИ -->
+<!-- ===================================================================== -->
+<style>
+@keyframes fadeIn {
+    from { 
+        opacity: 0; 
+        transform: translateY(-10px); 
+    }
+    to { 
+        opacity: 1; 
+        transform: translateY(0); 
+    }
+}
+
+.like-btn {
+    transition: all 0.2s ease-in-out;
+}
+
+.like-btn:hover:not(:disabled) {
+    transform: scale(1.05);
+}
+
+.like-btn.active {
+    box-shadow: 0 0 10px rgba(13, 110, 253, 0.5);
+}
+
+.correct-btn {
+    transition: all 0.2s ease-in-out;
+}
+
+.correct-btn:hover:not(:disabled) {
+    transform: scale(1.05);
+}
+
+.alert {
+    animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+    from {
+        opacity: 0;
+        transform: translateX(100px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+</style>
+
+{% endblock %}

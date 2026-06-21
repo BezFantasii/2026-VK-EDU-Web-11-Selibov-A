@@ -1,0 +1,22 @@
+{
+  "token_hmac_secret_key": "bfbf21d97cee25e088f205ead45191c21766c4e6dc367d72cfffef32588e4de7",
+  "api_key": "eb3d01d0ecacc45ed4f2508d62e5f19adaa0cf4dcdf7478654d6504b3a9c0da1",
+  
+  "address": "127.0.0.1",
+  "port": 8001,
+  
+  "allowed_origins": [
+    "http://localhost",
+    "http://127.0.0.1:8000"
+  ],
+  
+  "engine": "memory",
+  "debug": true,
+  "admin": true,
+  "admin_password": "admin123",
+  "admin_secret": "secret123",
+  "presence": true,
+
+  
+  "log_level": "info"
+}

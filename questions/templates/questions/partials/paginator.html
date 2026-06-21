@@ -1,0 +1,37 @@
+{% if page_obj.has_other_pages %}
+<div class="paginator">
+    <ul class="pagination__list">
+        {% if page_obj.has_previous %}
+            <li><a href="?page={{ page_obj.previous_page_number }}" class="paginator__btn">← Назад</a></li>
+        {% endif %}
+
+        {% if page_obj.number > 3 %}
+            <li><a href="?page=1" class="paginator__btn">1</a></li>
+            {% if page_obj.number > 4 %}
+                <li><span class="paginator__btn paginator__btn--dots">...</span></li>
+            {% endif %}
+        {% endif %}
+
+        {% for num in page_obj.paginator.page_range %}
+            {% if num >= page_obj.number|add:"-2" and num <= page_obj.number|add:"2" %}
+                {% if num == page_obj.number %}
+                    <li><span class="paginator__btn paginator__btn--active">{{ num }}</span></li>
+                {% else %}
+                    <li><a href="?page={{ num }}" class="paginator__btn">{{ num }}</a></li>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.number < page_obj.paginator.num_pages|add:"-2" %}
+            {% if page_obj.number < page_obj.paginator.num_pages|add:"-3" %}
+                <li><span class="paginator__btn paginator__btn--dots">...</span></li>
+            {% endif %}
+            <li><a href="?page={{ page_obj.paginator.num_pages }}" class="paginator__btn">{{ page_obj.paginator.num_pages }}</a></li>
+        {% endif %}
+
+        {% if page_obj.has_next %}
+            <li><a href="?page={{ page_obj.next_page_number }}" class="paginator__btn">Вперед →</a></li>
+        {% endif %}
+    </ul>
+</div>
+{% endif %}

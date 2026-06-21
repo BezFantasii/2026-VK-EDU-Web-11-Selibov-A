@@ -1,0 +1,36 @@
+{% extends 'questions/layout/base.html' %}
+
+{% block title %}Вход — Ask Pupkin{% endblock %}
+
+{% block content %}
+<div class="task__form auth-form">
+    <h2 class="auth-form__title">Вход</h2>
+    
+    {% if error %}
+        <div class="auth-form__error">{{ error }}</div>
+    {% endif %}
+    
+    <form method="post" action="{% url 'core:login' %}{% if next %}?next={{ next }}{% endif %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        
+        <div class="auth-form__field">
+            <label>{{ form.username.label }}</label>
+            {{ form.username }}
+        </div>
+        
+        <div class="auth-form__field">
+            <label>{{ form.password.label }}</label>
+            {{ form.password }}
+        </div>
+        
+        <div class="auth-form__submit">
+            <button type="submit" class="btn btn-primary">Войти</button>
+        </div>
+    </form>
+    
+    <p class="auth-form__link">
+        Нет аккаунта? <a href="{% url 'core:signup' %}">Зарегистрироваться</a>
+    </p>
+</div>
+{% endblock %}

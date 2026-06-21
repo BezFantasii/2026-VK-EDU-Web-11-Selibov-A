@@ -1,0 +1,26 @@
+{
+  "dependencies": {
+    "bootstrap": "5.3",
+    "centrifuge": "^5.7.0",
+    "jquery": "3.7"
+  },
+  "name": "2026-vk-edu-web-11-selibov-a",
+  "version": "1.0.0",
+  "description": "1. cd .\\2026-VK-EDU-Web-11-Selibov-A\\\r 2. python manage.py runserver",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/BezFantasii/2026-VK-EDU-Web-11-Selibov-A.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/BezFantasii/2026-VK-EDU-Web-11-Selibov-A/issues"
+  },
+  "homepage": "https://github.com/BezFantasii/2026-VK-EDU-Web-11-Selibov-A#readme"
+}
